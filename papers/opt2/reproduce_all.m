@@ -1,6 +1,6 @@
 function reproduce_all(varargin)
 %REPRODUCE_ALL Reproduce numerical experiments and figures from the paper.
-%   REPRODUCE_ALL() runs all numerical experiments (~1 minute), saves
+%   REPRODUCE_ALL() runs all numerical experiments, saves
 %   data/opt2_experiments.mat, and generates figures/opt2_experiments.pdf.
 %
 %   Optional name-value pairs:
@@ -11,9 +11,7 @@ function reproduce_all(varargin)
 %     reproduce_all('mode', 'compute')   % Headless server: compute and save .mat
 %     reproduce_all('mode', 'plot')      % Plot from saved data/*.mat
 %
-%   See also: SETPATH, RUN_OPT2, FIGURES_OPT2
-
-setpath();
+%   See also: RUN_OPT2, FIGURES_OPT2
 
 p = inputParser;
 addParameter(p, 'mode', 'compute&plot', ...

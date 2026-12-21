@@ -1,9 +1,9 @@
-function ind = maxvol2(a, ind, varargin)
-%maxvol2 - Greedy 1-swap maximum-volume row selection
-%   ind = maxvol2(a) computes row indices ind of a tall n-by-r matrix a
+function ind = maxvol(a, ind, varargin)
+%maxvol - Greedy 1-swap maximum-volume row selection
+%   ind = maxvol(a) computes row indices ind of a tall n-by-r matrix a
 %   starting from partial-pivoted LU and swapping single rows until
 %   max_{i,j} |(a * a(ind,:)^(-1))_{i,j}| <= 1 + tol (default tol = 5e-2).
-%   ind = maxvol2(a, ind, 'eps', tol, 'niters', niters, 'qr', do_qr)
+%   ind = maxvol(a, ind, 'eps', tol, 'niters', niters, 'qr', do_qr)
 %   customizes the initial row set, swap tolerance, iteration cap, or
 %   initial thin QR orthogonalization.
 %
@@ -60,7 +60,7 @@ for i = 1:2:(length(varargin) - 1)
         case 'ind'
             ind = varargin{i + 1};
         otherwise
-            error('maxvol2:unrecognizedOption', 'Unrecognized option: %s', varargin{i});
+            error('maxvol:unrecognizedOption', 'Unrecognized option: %s', varargin{i});
     end
 end
 

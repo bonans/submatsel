@@ -1,34 +1,38 @@
 function [I, wnorm, invnorm] = opt2row(U, w)
 %opt2row - Streaming 2-by-2 row selection in O(n) operations (Algorithm 2)
 %   [I, wnorm, invnorm] = opt2row(U) selects a 2-element row index pair
-%   I = [i, j] (1 <= i < j <= n) from an n-by-2 matrix U with orthonormal
-%   columns such that ||U(I,:)^(-1)||_2 <= sqrt(n) in exact arithmetic.
+%   I = [i, j] (1 <= i < j <= n) from an n-by-2 real matrix U with
+%   orthonormal columns such that ||U(I,:)^(-1)||_2 <= sqrt(n) and
+%   ||U(I,:)^(-1)||_F <= sqrt(3*n/2) in exact arithmetic.
 %
 %   [I, wnorm, invnorm] = opt2row(U, w) uses positive weights w(1:n)
 %   satisfying sum(w) <= 1 and guarantees
-%       wnorm = ||A(I,:)^(-1)||_2 = ||U(I,:)^(-1) * diag(sqrt(w(I)))||_2 <= 1
+%       wnorm = ||A(I,:)^(-1)||_2 = ||U(I,:)^(-1) * diag(sqrt(w(I)))||_2 <= 1,
+%       ||A(I,:)^(-1)||_F = ||U(I,:)^(-1) * diag(sqrt(w(I)))||_F <= sqrt(3/2)
 %   in exact arithmetic, where A = diag(w.^(-1/2)) * U. Also returns
 %   invnorm = ||U(I,:)^(-1)||_2.
 
 n = size(U, 1);
-if size(U, 2) ~= 2 || n < 2
-    error('opt2row:invalidInput', 'U must be an n-by-2 matrix with n >= 2.');
+if size(U, 2) ~= 2 || n < 2 || ~isreal(U)
+    error('opt2row:invalidInput', 'U must be a real n-by-2 matrix with n >= 2.');
 end
 unweighted = (nargin < 2 || isempty(w));
 if unweighted
     w_unif = 1 / n;
     sw_unif = sqrt(w_unif);
-elseif numel(w) ~= n
-    error('opt2row:invalidWeights', 'w must be a finite positive vector of length n.');
+elseif numel(w) ~= n || ~isreal(w)
+    error('opt2row:invalidWeights', 'w must be a real finite positive vector of length n.');
 end
 
 u    = eps(class(U)) / 2; % unit roundoff
 rmin = realmin(class(U));
 
 % Preallocated storage for the active subset P of at most 4 rows (m = |P|).
-% Storing U_sub, sqrt(w_r), Ahat = u_r / ||u_r||_2, and ainv = ||a_r||_2^(-1)
-% allows U and w to be read in a single sequential pass while normalizing
-% intermediate quantities to reduce the risk of overflow and underflow.
+% U_sub and sw store the original rows u_p and sqrt(w_p) so the rescaled rows
+% a_p = u_p / sqrt(w_p) stay fixed at their initial values while w_sub holds
+% the active weights updated in place. Ahat stores unit vectors a_p / ||a_p||_2
+% and ainv stores ||a_p||_2^(-1) = sqrt(w_p) / ||u_p||_2 to avoid overflow
+% and underflow in the null-vector computation (Proposition 3.1).
 P     = zeros(1, 4);
 U_sub = zeros(4, 2);
 Ahat  = zeros(4, 2);
@@ -49,7 +53,7 @@ for r = 1:n
     else
         wr = w(r);
         if ~(wr > 0 && isfinite(wr))
-            error('opt2row:invalidWeights', 'w must be a finite positive vector of length n.');
+            error('opt2row:invalidWeights', 'w must be a real finite positive vector of length n.');
         end
         swr = sqrt(wr);
     end
@@ -126,24 +130,64 @@ if m < 2
     error('opt2row:rankDeficient', 'Input matrix U does not have rank 2.');
 end
 
-% Return I = {i, j} in P minimizing ||A_I^(-1)||_2 evaluated via inv2norm
-A_sub = U_sub(1:m, :) ./ sw(1:m);
-
-wnorm = Inf;
-best_pair = [1, 2];
-for k = 1:(m - 1)
-    for l = (k + 1):m
-        val = inv2norm(A_sub([k, l], :));
-        if val < wnorm
-            wnorm = val;
-            best_pair = [k, l];
-        end
+% Final check (Algorithm 2, line 17): evaluate ||A_I^(-1)||_2 and
+% ||A_I^(-1)||_F via Proposition 3.2 on the fixed rescaled rows A_sub.
+if m == 2
+    I = P(1:2);
+    if nargout >= 2
+        wnorm = inv2x2_norms(U_sub(1:2, :) ./ sw(1:2));
     end
+    if nargout >= 3
+        invnorm = inv2x2_norms(U_sub(1:2, :));
+    end
+    return;
 end
 
-[I, ord] = sort(P(best_pair));
+% m == 3: among pairs satisfying ||A_I^(-1)||_2 <= 1 and
+% ||A_I^(-1)||_F <= sqrt(3/2), select one minimizing ||A_I^(-1)||_2.
+% If rounding pushes every pair slightly above a bound, minimize the
+% larger normalized norm.
+A_sub = U_sub(1:3, :) ./ sw(1:3);
+pairs = [1, 2; 1, 3; 2, 3];
+nrm2  = inf(3, 1);
+nrmF  = inf(3, 1);
+for p = 1:3
+    [nrm2(p), nrmF(p)] = inv2x2_norms(A_sub(pairs(p, :), :));
+end
+
+valid = find(nrm2 <= 1 & nrmF <= sqrt(1.5));
+if ~isempty(valid)
+    [~, idx] = min(nrm2(valid));
+    best = valid(idx);
+else
+    [~, best] = min(max(nrm2, nrmF / sqrt(1.5)));
+end
+
+pair  = pairs(best, :);
+I     = P(pair);
+wnorm = nrm2(best);
 if nargout >= 3
-    pair = best_pair(ord);
-    invnorm = inv2norm(U_sub(pair, :));
+    invnorm = inv2x2_norms(U_sub(pair, :));
+end
+end
+
+function [nrm2, nrmF] = inv2x2_norms(B)
+%inv2x2_norms - Inverse spectral and Frobenius norms of a 2x2 real matrix
+%   Evaluates ||B^(-1)||_2 and ||B^(-1)||_F = ||B||_F / |det B| via
+%   Proposition 3.2 without subtractive cancellation in sigma_2(B).
+
+b11 = B(1, 1); b12 = B(1, 2);
+b21 = B(2, 1); b22 = B(2, 2);
+detB = abs(b11 * b22 - b12 * b21);
+if detB == 0
+    nrm2 = Inf;
+    nrmF = Inf;
+    return;
+end
+s_plus  = hypot(b11 + b22, b12 - b21);
+s_minus = hypot(b11 - b22, b12 + b21);
+nrm2    = (s_plus + s_minus) / (2 * detB);
+if nargout >= 2
+    nrmF = norm(B, 'fro') / detB;
 end
 end

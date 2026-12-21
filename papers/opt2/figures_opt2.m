@@ -2,8 +2,7 @@ function figures_opt2()
 %figures_opt2 - Generate MATLAB reproduction of Figure 1 from saved data
 %   Reads data/opt2_experiments.mat and writes figures/opt2_experiments.pdf.
 
-here = fileparts(mfilename('fullpath'));
-root = fileparts(here);
+root = fileparts(mfilename('fullpath'));
 data_dir = fullfile(root, 'data');
 fig_dir = fullfile(root, 'figures');
 if ~isfolder(fig_dir)
