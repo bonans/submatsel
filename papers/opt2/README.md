@@ -97,6 +97,8 @@ Shared core algorithms in [`../../src/`](../../src/):
 - [`opt2row.m`](../../src/opt2row.m): Algorithm 2, single-pass $\mathcal{O}(n)$ streaming $2 \times 2$ row selection.
 - [`maxvol.m`](../../src/maxvol.m): Local maximum-volume swapping (adapted from TT-Toolbox).
 - [`bsqr.m`](../../src/bsqr.m): Bischof–Stewart pivoted QR (adapted from Damle 2026).
+- [`qrcp.m`](../../src/qrcp.m): Row selection via MATLAB's built-in column-pivoted QR (QDEIM).
+- [`lupp.m`](../../src/lupp.m): Row selection via MATLAB's built-in LU with partial pivoting (DEIM).
 
 ## Third-Party Attributions
 

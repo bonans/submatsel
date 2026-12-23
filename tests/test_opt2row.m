@@ -121,13 +121,33 @@ for trial = 1:30
     assert(norm(inv(A_tb), 'fro') <= sqrt(1.5) * (1 + tol));
 end
 
-%% 5. Smoke tests for bsqr and maxvol
+%% 5. Smoke tests for bsqr, maxvol, qrcp, and lupp
 [U_big, ~] = qr(randn(40, 5), 0);
 [~, ~, p_bs] = bsqr(U_big.', 5);
 I_bs = p_bs(1:5);
 assert(norm(inv(U_big(I_bs, :)), 'fro')^2 <= 5 * (40 - 5 + 1) * (1 + tol));
 I_mv = maxvol(U_big, [], 'eps', 0);
 assert(max(abs(U_big / U_big(I_mv, :)), [], 'all') <= 1 + 1e-10);
+
+% qrcp and lupp match MATLAB's built-in qr / lu pivots identically
+I_qr = qrcp(U_big);
+[~, ~, p_qr_ref] = qr(U_big.', 'vector');
+assert(isequal(size(I_qr), [1, 5]) && isequal(I_qr, p_qr_ref(1:5)));
+I_qr3 = qrcp(U_big, 3);
+assert(isequal(size(I_qr3), [1, 3]) && isequal(I_qr3, p_qr_ref(1:3)));
+
+I_lu = lupp(U_big);
+[~, ~, p_lu_ref] = lu(U_big, 'vector');
+assert(isequal(size(I_lu), [1, 5]) && isequal(I_lu, p_lu_ref(1:5)));
+I_lu3 = lupp(U_big, 3);
+assert(isequal(size(I_lu3), [1, 3]) && isequal(I_lu3, p_lu_ref(1:3)));
+
+% Complex input check for qrcp and lupp
+[U_cplx, ~] = qr(randn(25, 4) + 1i * randn(25, 4), 0);
+[~, ~, p_qrc] = qr(U_cplx', 'vector');
+assert(isequal(qrcp(U_cplx), p_qrc(1:4)));
+[~, ~, p_luc] = lu(U_cplx, 'vector');
+assert(isequal(lupp(U_cplx), p_luc(1:4)));
 
 fprintf('test_opt2row: ALL TESTS PASSED.\n');
 end

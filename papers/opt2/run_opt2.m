@@ -130,12 +130,12 @@ frob_opt = norm(B_opt, 'fro') / det_opt;
 [~, v_emv]    = exactmaxvol2row(U);
 I_mv          = maxvol(U);
 v_mv          = inv2norm(U(I_mv, :));
-[~, ~, p_qr]  = qr(U.', 'vector');
-v_qr          = inv2norm(U(p_qr(1:2), :));
+I_qr          = qrcp(U);
+v_qr          = inv2norm(U(I_qr, :));
 [~, ~, p_bs]  = bsqr(U.', 2);
 v_bs          = inv2norm(U(p_bs(1:2), :));
-[~, ~, p_lu]  = lu(U, 'vector');
-v_lu          = inv2norm(U(p_lu(1:2), :));
+I_lu          = lupp(U);
+v_lu          = inv2norm(U(I_lu, :));
 [~, ~, v_ex]  = exact2row(U);
 vals = [v_opt, v_emv, v_mv, v_qr, v_bs, v_lu, v_ex];
 end

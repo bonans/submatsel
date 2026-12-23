@@ -27,6 +27,8 @@ In exact arithmetic the selected submatrix satisfies $\|U_I^{-1}\|_2 \le \sqrt{n
 | [`opt2row(U, w)`](src/opt2row.m) | Select two rows of an orthonormal basis with two columns. The weights are optional. |
 | [`bsqr(A, k)`](src/bsqr.m) | Perform $k$ steps of Bischof–Stewart column-pivoted QR. To select rows of $U$, apply it to `U.'`. |
 | [`maxvol(A)`](src/maxvol.m) | Select a square submatrix of a tall matrix by local volume-increasing row swaps. |
+| [`qrcp(U)`](src/qrcp.m) | Select rows of a tall matrix via column-pivoted QR (QDEIM). |
+| [`lupp(U)`](src/lupp.m) | Select rows of a tall matrix via LU with partial pivoting (DEIM). |
 
 ## Papers
 
