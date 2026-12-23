@@ -45,7 +45,7 @@ w = rand(1000, 1); w = w / sum(w);
 
 ### Reproducing the Paper Results
 
-From `papers/opt2/`, run `reproduce_all` in MATLAB (~1 minute on a modern machine):
+From `papers/opt2/`, run `reproduce_all` in MATLAB (~5 minutes on a modern machine):
 
 ```matlab
 >> reproduce_all                      % Compute experiments and save figure

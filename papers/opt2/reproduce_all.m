@@ -1,6 +1,6 @@
 function reproduce_all(varargin)
 %REPRODUCE_ALL Reproduce numerical experiments and figures from the paper.
-%   REPRODUCE_ALL() runs all numerical experiments, saves
+%   REPRODUCE_ALL() runs all numerical experiments (~5 minutes), saves
 %   data/opt2_experiments.mat, and generates figures/opt2_experiments.pdf.
 %
 %   Optional name-value pairs:
